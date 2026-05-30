@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyEmail - Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background: #f0f2f5; }
+        .sidebar { background: #1a1a2e; min-height: 100vh; padding-top: 20px; }
+        .sidebar .nav-link { color: #a0a0b8; padding: 12px 20px; border-radius: 0; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background: rgba(255,255,255,0.1); }
+        .sidebar .nav-link i { margin-right: 10px; }
+        .content { padding: 24px; }
+        .card { border: none; box-shadow: 0 2px 4px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .stat-card { text-align: center; padding: 20px; }
+        .stat-card .number { font-size: 28px; font-weight: bold; }
+        .page-section { display: none; }
+        .page-section.active { display: block; }
+        .badge-disabled { opacity: 0.5; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-2 sidebar p-0">
+                <h5 class="text-white text-center mb-4 px-3">MyEmail Admin</h5>
+                <div class="text-center text-white-50 mb-3 small" id="adminInfo"></div>
+                <nav class="nav flex-column">
+                    <a class="nav-link active" href="#" data-section="dashboard"><i class="bi bi-speedometer2"></i>Dashboard</a>
+                    <a class="nav-link" href="#" data-section="users"><i class="bi bi-people"></i>Users</a>
+                    <a class="nav-link" href="#" data-section="domains"><i class="bi bi-globe"></i>Domains</a>
+                    <a class="nav-link" href="#" data-section="aliyun"><i class="bi bi-cloud"></i>Aliyun Accounts</a>
+                    <a class="nav-link" href="#" data-section="emails"><i class="bi bi-envelope"></i>Emails</a>
+                    <a class="nav-link" href="#" data-section="storage"><i class="bi bi-hdd"></i>Storage</a>
+                    <a class="nav-link" href="#" data-section="send"><i class="bi bi-send"></i>Send Mail</a>
+                    <hr class="text-secondary">
+                    <a class="nav-link" href="#" id="logoutBtn"><i class="bi bi-box-arrow-right"></i>Logout</a>
+                </nav>
+            </div>
+            <div class="col-md-10 content">
+                <!-- Dashboard -->
+                <div id="section-dashboard" class="page-section active">
+                    <h4>Dashboard</h4>
+                    <div class="row" id="dashboardStats"></div>
+                </div>
+
+                <!-- Users -->
+                <div id="section-users" class="page-section">
+                    <h4>User Management</h4>
+                    <button class="btn btn-primary btn-sm mb-3" onclick="showUserForm()">+ Add User</button>
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="usersTable">
+                            <thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Domain</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Domains -->
+                <div id="section-domains" class="page-section">
+                    <h4>Domain Management</h4>
+                    <button class="btn btn-primary btn-sm mb-3" onclick="showDomainForm()">+ Add Domain</button>
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="domainsTable">
+                            <thead><tr><th>ID</th><th>Domain</th><th>Aliyun Account</th><th>MX</th><th>SPF</th><th>Verified</th><th>Actions</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Aliyun Accounts -->
+                <div id="section-aliyun" class="page-section">
+                    <h4>Aliyun Account Management</h4>
+                    <button class="btn btn-primary btn-sm mb-3" onclick="showAliyunForm()">+ Add Account</button>
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="aliyunTable">
+                            <thead><tr><th>ID</th><th>Name</th><th>Region</th><th>Default</th><th>Actions</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- All Emails -->
+                <div id="section-emails" class="page-section">
+                    <h4>All Emails</h4>
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="emailsTable">
+                            <thead><tr><th>ID</th><th>From</th><th>To</th><th>Subject</th><th>Date</th><th>Actions</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Storage -->
+                <div id="section-storage" class="page-section">
+                    <h4>Storage</h4>
+                    <div class="row" id="storageGlobal"></div>
+                    <h5 class="mt-4">Per User</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="storageTable">
+                            <thead><tr><th>User</th><th>Email</th><th>Used</th><th>Quota</th><th>Usage%</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Send Mail -->
+                <div id="section-send" class="page-section">
+                    <h4>Send Test Email</h4>
+                    <form id="sendMailForm">
+                        <div class="mb-3">
+                            <label class="form-label">To</label>
+                            <input type="email" class="form-control" name="to" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Subject</label>
+                            <input type="text" class="form-control" name="subject">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Body</label>
+                            <textarea class="form-control" name="bodyText" rows="5"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Send</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Modal -->
+    <div class="modal fade" id="userModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">User</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <form id="userForm">
+                        <input type="hidden" name="id">
+                        <div class="mb-3"><label class="form-label">Username</label><input type="text" class="form-control" name="username"></div>
+                        <div class="mb-3"><label class="form-label">Password</label><input type="password" class="form-control" name="password"></div>
+                        <div class="mb-3"><label class="form-label">Display Name</label><input type="text" class="form-control" name="displayName"></div>
+                        <div class="mb-3"><label class="form-label">Domain</label><select class="form-control" name="domainId"></select></div>
+                        <div class="mb-3"><label class="form-label">Role</label><select class="form-control" name="role"><option value="USER">User</option><option value="ADMIN">Admin</option></select></div>
+                        <div class="mb-3"><label class="form-label">Quota (bytes)</label><input type="number" class="form-control" name="quota" value="1073741824"></div>
+                        <div class="mb-3"><label class="form-label">Status</label><select class="form-control" name="status"><option value="ACTIVE">Active</option><option value="DISABLED">Disabled</option></select></div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" onclick="saveUser()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Domain Modal -->
+    <div class="modal fade" id="domainModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Domain</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <form id="domainForm">
+                        <input type="hidden" name="id">
+                        <div class="mb-3"><label class="form-label">Domain Name</label><input type="text" class="form-control" name="domainName" placeholder="example.com"></div>
+                        <div class="mb-3"><label class="form-label">Aliyun Account</label><select class="form-control" name="aliyunAccountId"><option value="">-- None --</option></select></div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-success" onclick="configureDns()">Auto Configure DNS</button>
+                    <button class="btn btn-primary" onclick="saveDomain()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aliyun Modal -->
+    <div class="modal fade" id="aliyunModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Aliyun Account</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <form id="aliyunForm">
+                        <input type="hidden" name="id">
+                        <div class="mb-3"><label class="form-label">Name</label><input type="text" class="form-control" name="name" placeholder="Main Account"></div>
+                        <div class="mb-3"><label class="form-label">Access Key</label><input type="text" class="form-control" name="accessKey"></div>
+                        <div class="mb-3"><label class="form-label">Access Secret</label><input type="password" class="form-control" name="accessSecret"></div>
+                        <div class="mb-3"><label class="form-label">Region</label><input type="text" class="form-control" name="region" value="cn-hangzhou"></div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" name="isDefault">
+                            <label class="form-check-label">Default Account</label>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer"><button class="btn btn-primary" onclick="saveAliyun()">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) { window.location.href = '/login'; return; }
+        const role = localStorage.getItem('role');
+        if (role !== 'ADMIN') { window.location.href = '/user/inbox'; }
+
+        const api = (path, options = {}) => {
+            options.headers = { ...options.headers, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+            return fetch('/api/admin' + path, options).then(r => r.json());
+        };
+
+        async function loadAdminInfo() {
+            const res = await fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + token } });
+            const data = await res.json();
+            document.getElementById('adminInfo').textContent = data.emailAddr || data.username;
+        }
+
+        // Navigation
+        document.querySelectorAll('.sidebar .nav-link[data-section]').forEach(a => {
+            a.addEventListener('click', function(e) {
+                e.preventDefault();
+                document.querySelectorAll('.sidebar .nav-link').forEach(l => l.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+                document.getElementById('section-' + this.dataset.section).classList.add('active');
+                const loaders = {
+                    dashboard: loadDashboard,
+                    users: loadUsers,
+                    domains: loadDomains,
+                    aliyun: loadAliyun,
+                    emails: loadEmails,
+                    storage: loadStorage
+                };
+                if (loaders[this.dataset.section]) loaders[this.dataset.section]();
+            });
+        });
+
+        // Dashboard
+        async function loadDashboard() {
+            const [info, storage] = await Promise.all([
+                api('/emails').catch(() => []),
+                api('/storage')
+            ]);
+            document.getElementById('dashboardStats').innerHTML = `
+                <div class="col-md-3"><div class="card stat-card"><div class="number">${info.length}</div><div class="text-muted">Total Emails</div></div></div>
+                <div class="col-md-3"><div class="card stat-card"><div class="number">${(storage.totalStorage / 1048576).toFixed(1)} MB</div><div class="text-muted">Storage Used</div></div></div>
+                <div class="col-md-3"><div class="card stat-card"><div class="number">${(storage.diskFree / 1073741824).toFixed(1)} GB</div><div class="text-muted">Disk Free</div></div></div>
+                <div class="col-md-3"><div class="card stat-card"><div class="number">${storage.diskUsagePercent}</div><div class="text-muted">Disk Usage</div></div></div>
+            `;
+        }
+
+        // Users
+        async function loadUsers() {
+            const users = await api('/users');
+            const tbody = document.querySelector('#usersTable tbody');
+            tbody.innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.id}</td><td>${u.username}</td><td>${u.emailAddr}</td>
+                    <td>${u.domain ? u.domain.domainName : '-'}</td>
+                    <td><span class="badge bg-${u.role === 'ADMIN' ? 'danger' : 'info'}">${u.role}</span></td>
+                    <td><span class="badge bg-${u.status === 'ACTIVE' ? 'success' : 'secondary'}">${u.status}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick='editUser(${JSON.stringify(u)})'>Edit</button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteUser(${u.id})">Del</button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        window.showUserForm = function() {
+            document.getElementById('userForm').reset();
+            document.getElementById('userForm').querySelector('[name="id"]').value = '';
+            api('/domains').then(domains => {
+                const sel = document.querySelector('#userForm [name="domainId"]');
+                sel.innerHTML = domains.map(d => `<option value="${d.id}">${d.domainName}</option>`).join('');
+            });
+            new bootstrap.Modal(document.getElementById('userModal')).show();
+        };
+
+        window.editUser = function(u) {
+            const f = document.getElementById('userForm');
+            f.querySelector('[name="id"]').value = u.id;
+            f.querySelector('[name="username"]').value = u.username;
+            f.querySelector('[name="displayName"]').value = u.displayName || '';
+            f.querySelector('[name="role"]').value = u.role;
+            f.querySelector('[name="quota"]').value = u.quota;
+            f.querySelector('[name="status"]').value = u.status;
+            api('/domains').then(domains => {
+                const sel = document.querySelector('#userForm [name="domainId"]');
+                sel.innerHTML = domains.map(d =>
+                    `<option value="${d.id}" ${u.domain && u.domain.id === d.id ? 'selected' : ''}>${d.domainName}</option>`
+                ).join('');
+            });
+            new bootstrap.Modal(document.getElementById('userModal')).show();
+        };
+
+        window.saveUser = function() {
+            const f = document.getElementById('userForm');
+            const id = f.querySelector('[name="id"]').value;
+            const body = {
+                username: f.querySelector('[name="username"]').value,
+                password: f.querySelector('[name="password"]').value,
+                displayName: f.querySelector('[name="displayName"]').value,
+                role: f.querySelector('[name="role"]').value,
+                domainId: parseInt(f.querySelector('[name="domainId"]').value),
+                quota: parseInt(f.querySelector('[name="quota"]').value),
+                status: f.querySelector('[name="status"]').value
+            };
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? '/users/' + id : '/users';
+            fetch('/api/admin' + url, { method, headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+                .then(r => r.json()).then(() => { bootstrap.Modal.getInstance(document.getElementById('userModal')).hide(); loadUsers(); });
+        };
+
+        window.deleteUser = function(id) {
+            if (confirm('Delete user?')) {
+                api('/users/' + id, { method: 'DELETE' }).then(() => loadUsers());
+            }
+        };
+
+        // Domains
+        async function loadDomains() {
+            const domains = await api('/domains');
+            const accounts = await api('/aliyun-accounts');
+            const tbody = document.querySelector('#domainsTable tbody');
+            tbody.innerHTML = domains.map(d => {
+                const account = d.aliyunAccount || {};
+                return `<tr>
+                    <td>${d.id}</td><td>${d.domainName}</td>
+                    <td>${account.name || '-'}</td>
+                    <td><i class="bi bi-${d.mxConfigured ? 'check-circle-fill text-success' : 'x-circle-fill text-danger'}"></i></td>
+                    <td><i class="bi bi-${d.spfConfigured ? 'check-circle-fill text-success' : 'x-circle-fill text-danger'}"></i></td>
+                    <td><i class="bi bi-${d.verified ? 'check-circle-fill text-success' : 'x-circle-fill text-danger'}"></i></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick='editDomain(${JSON.stringify(d)})'>Edit</button>
+                        <button class="btn btn-sm btn-outline-success" onclick="configureDomainDns(${d.id})">DNS</button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteDomain(${d.id})">Del</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        window.showDomainForm = function() {
+            document.getElementById('domainForm').reset();
+            document.getElementById('domainForm').querySelector('[name="id"]').value = '';
+            api('/aliyun-accounts').then(accounts => {
+                const sel = document.querySelector('#domainForm [name="aliyunAccountId"]');
+                sel.innerHTML = '<option value="">-- None --</option>' +
+                    accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+            });
+            new bootstrap.Modal(document.getElementById('domainModal')).show();
+        };
+
+        window.editDomain = function(d) {
+            const f = document.getElementById('domainForm');
+            f.querySelector('[name="id"]').value = d.id;
+            f.querySelector('[name="domainName"]').value = d.domainName;
+            api('/aliyun-accounts').then(accounts => {
+                const sel = document.querySelector('#domainForm [name="aliyunAccountId"]');
+                sel.innerHTML = '<option value="">-- None --</option>' +
+                    accounts.map(a =>
+                        `<option value="${a.id}" ${d.aliyunAccount && d.aliyunAccount.id === a.id ? 'selected' : ''}>${a.name}</option>`
+                    ).join('');
+            });
+            new bootstrap.Modal(document.getElementById('domainModal')).show();
+        };
+
+        window.saveDomain = function() {
+            const f = document.getElementById('domainForm');
+            const id = f.querySelector('[name="id"]').value;
+            const body = {
+                domainName: f.querySelector('[name="domainName"]').value,
+                aliyunAccountId: f.querySelector('[name="aliyunAccountId"]').value || null
+            };
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? '/domains/' + id : '/domains';
+            fetch('/api/admin' + url, { method, headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+                .then(r => r.json()).then(() => { bootstrap.Modal.getInstance(document.getElementById('domainModal')).hide(); loadDomains(); });
+        };
+
+        window.configureDomainDns = function(id) {
+            if (confirm('Auto-configure DNS (MX, SPF, DMARC) for this domain?')) {
+                api('/domains/' + id + '/dns-configure', { method: 'POST' }).then(r => { alert(r.message || 'DNS configured'); loadDomains(); });
+            }
+        };
+
+        window.deleteDomain = function(id) {
+            if (confirm('Delete domain?')) api('/domains/' + id, { method: 'DELETE' }).then(() => loadDomains());
+        };
+
+        // Aliyun Accounts
+        async function loadAliyun() {
+            const accounts = await api('/aliyun-accounts');
+            document.querySelector('#aliyunTable tbody').innerHTML = accounts.map(a => `
+                <tr>
+                    <td>${a.id}</td><td>${a.name}</td><td>${a.region}</td>
+                    <td><i class="bi bi-${a.isDefault ? 'check-circle-fill text-success' : 'x-circle-fill text-secondary'}"></i></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick='editAliyun(${JSON.stringify(a)})'>Edit</button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteAliyun(${a.id})">Del</button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        window.showAliyunForm = function() {
+            document.getElementById('aliyunForm').reset();
+            document.getElementById('aliyunForm').querySelector('[name="id"]').value = '';
+            new bootstrap.Modal(document.getElementById('aliyunModal')).show();
+        };
+
+        window.editAliyun = function(a) {
+            const f = document.getElementById('aliyunForm');
+            f.querySelector('[name="id"]').value = a.id;
+            f.querySelector('[name="name"]').value = a.name;
+            f.querySelector('[name="accessKey"]').value = a.accessKey;
+            f.querySelector('[name="accessSecret"]').value = '';
+            f.querySelector('[name="region"]').value = a.region;
+            f.querySelector('[name="isDefault"]').checked = a.isDefault || false;
+            new bootstrap.Modal(document.getElementById('aliyunModal')).show();
+        };
+
+        window.saveAliyun = function() {
+            const f = document.getElementById('aliyunForm');
+            const id = f.querySelector('[name="id"]').value;
+            const body = {
+                name: f.querySelector('[name="name"]').value,
+                accessKey: f.querySelector('[name="accessKey"]').value,
+                accessSecret: f.querySelector('[name="accessSecret"]').value,
+                region: f.querySelector('[name="region"]').value,
+                isDefault: f.querySelector('[name="isDefault"]').checked
+            };
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? '/aliyun-accounts/' + id : '/aliyun-accounts';
+            fetch('/api/admin' + url, { method, headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+                .then(r => r.json()).then(() => { bootstrap.Modal.getInstance(document.getElementById('aliyunModal')).hide(); loadAliyun(); });
+        };
+
+        window.deleteAliyun = function(id) {
+            if (confirm('Delete aliyun account?')) api('/aliyun-accounts/' + id, { method: 'DELETE' }).then(() => loadAliyun());
+        };
+
+        // Emails
+        async function loadEmails() {
+            const emails = await api('/emails');
+            document.querySelector('#emailsTable tbody').innerHTML = emails.map(e => `
+                <tr>
+                    <td>${e.id}</td><td>${e.mailFrom || '-'}</td><td>${e.rcptTo || '-'}</td>
+                    <td>${e.subject || '(No Subject)'}</td>
+                    <td>${e.receivedDate ? new Date(e.receivedDate).toLocaleString() : '-'}</td>
+                    <td><button class="btn btn-sm btn-outline-danger" onclick="deleteEmail(${e.id})">Del</button></td>
+                </tr>`).join('');
+        }
+
+        window.deleteEmail = function(id) {
+            if (confirm('Delete email?')) api('/emails/' + id, { method: 'DELETE' }).then(() => loadEmails());
+        };
+
+        // Storage
+        async function loadStorage() {
+            const [global, users] = await Promise.all([api('/storage'), api('/storage/users')]);
+            document.getElementById('storageGlobal').innerHTML = `
+                <div class="col-md-3"><div class="card stat-card"><div class="number">${(global.totalStorage / 1048576).toFixed(1)} MB</div><div class="text-muted">Total Used</div></div></div>
+                <div class="col-md-3"><div class="card stat-card"><div class="number">${global.totalEmails}</div><div class="text-muted">Total Emails</div></div></div>
+                <div class="col-md-3"><div class="card stat-card"><div class="number">${(global.diskFree / 1073741824).toFixed(1)} GB</div><div class="text-muted">Disk Free</div></div></div>
+                <div class="col-md-3"><div class="card stat-card"><div class="number">${global.diskUsagePercent}</div><div class="text-muted">Usage</div></div></div>
+            `;
+            document.querySelector('#storageTable tbody').innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.username}</td><td>${u.email}</td>
+                    <td>${(u.storageUsed / 1048576).toFixed(1)} MB</td>
+                    <td>${(u.quota / 1048576).toFixed(0)} MB</td>
+                    <td>
+                        <div class="progress" style="height:20px">
+                            <div class="progress-bar ${parseFloat(u.usagePercent) > 80 ? 'bg-danger' : 'bg-success'}"
+                                 style="width:${u.usagePercent}">${u.usagePercent}</div>
+                        </div>
+                    </td>
+                </tr>`).join('');
+        }
+
+        // Send Mail
+        document.getElementById('sendMailForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const res = await fetch('/api/user/send', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token },
+                body: formData
+            });
+            const data = await res.json();
+            if (res.ok) { alert('Email sent!'); this.reset(); }
+            else { alert('Error: ' + data.error); }
+        });
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', function(e) {
+            e.preventDefault();
+            localStorage.removeItem('token');
+            localStorage.removeItem('role');
+            window.location.href = '/login';
+        });
+
+        loadAdminInfo();
+        loadDashboard();
+    </script>
+</body>
+</html>

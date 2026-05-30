@@ -1,0 +1,50 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/myemail;AUTO_SERVER=TRUE;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+  thymeleaf:
+    cache: false
+    prefix: classpath:/templates/
+    suffix: .html
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+app:
+  jwt:
+    secret: MyEmailSecretKey2024ForJWTTokenGenerationMustBeLongEnough256Bits!!
+    expiration-ms: 86400000
+  mail:
+    server:
+      smtp-port: 25
+      imap-port: 143
+      host: 0.0.0.0
+  storage:
+    path: ./storage/attachments
+    max-attachment-size: 52428800
+
+logging:
+  level:
+    com.myemail: INFO
+    org.springframework.security: WARN
